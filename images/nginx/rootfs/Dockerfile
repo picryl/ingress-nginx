@@ -23,6 +23,8 @@ RUN apk update \
 # Use a multi-stage build
 FROM alpine:3.23.3
 
+LABEL org.opencontainers.image.source="https://github.com/picryl/ingress-nginx"
+
 ENV PATH=$PATH:/usr/local/luajit/bin:/usr/local/nginx/sbin:/usr/local/nginx/bin
 
 ENV LUA_PATH="/usr/local/share/luajit-2.1.0-beta3/?.lua;/usr/local/share/lua/5.1/?.lua;/usr/local/lib/lua/?.lua;;"
