@@ -74,6 +74,15 @@ http {
 
     init_worker_by_lua_file /etc/nginx/lua/ngx_conf_init_worker.lua;
 
+    {{ if $cfg.EnableEarlyHints }}
+    map $http_sec_fetch_mode $early_hints {
+        default "";
+        navigate $http2$http3;
+    }
+
+    early_hints $early_hints;
+    {{ end }}
+
     {{/* Enable the real_ip module only if we use either X-Forwarded headers or Proxy Protocol. */}}
     {{/* we use the value of the real IP for the geo_ip module */}}
     {{ if or (or $cfg.UseForwardedHeaders $cfg.UseProxyProtocol) $cfg.EnableRealIP }}

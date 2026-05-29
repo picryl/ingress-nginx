@@ -106,6 +106,7 @@ The following table shows a configuration option's name, type, and the default v
 | [brotli-min-length](#brotli-min-length)                                         | int          | 20                                                                                                                                                                                                                                                                                                                                                           |                                                                                     |
 | [brotli-types](#brotli-types)                                                   | string       | "application/xml+rss application/atom+xml application/javascript application/x-javascript application/json application/rss+xml application/vnd.ms-fontobject application/x-font-ttf application/x-web-app-manifest+json application/xhtml+xml application/xml font/opentype image/svg+xml image/x-icon text/css text/javascript text/plain text/x-component" |                                                                                     |
 | [use-http2](#use-http2)                                                         | bool         | "true"                                                                                                                                                                                                                                                                                                                                                       |                                                                                     |
+| [enable-early-hints](#enable-early-hints)                                       | bool         | "true"                                                                                                                                                                                                                                                                                                                                                       | PICRYL fork default. Enables proxying upstream HTTP 103 Early Hints to HTTP/2 and HTTP/3 navigation clients. |
 | [gzip-disable](#gzip-disable)                                                   | string       | ""                                                                                                                                                                                                                                                                                                                                                           |                                                                                     |
 | [gzip-level](#gzip-level)                                                       | int          | 1                                                                                                                                                                                                                                                                                                                                                            |                                                                                     |
 | [gzip-min-length](#gzip-min-length)                                             | int          | 256                                                                                                                                                                                                                                                                                                                                                          |                                                                                     |
@@ -745,6 +746,21 @@ _**default:**_ `application/xml+rss application/atom+xml application/javascript 
 ## use-http2
 
 Enables or disables [HTTP/2](https://nginx.org/en/docs/http/ngx_http_v2_module.html) support in secure connections.
+
+## enable-early-hints
+
+`enable-early-hints` enables proxying upstream `103 Early Hints` responses to clients by rendering NGINX's `early_hints` directive. The PICRYL fork enables this by default and limits the default condition to HTTP/2 and HTTP/3 navigation requests:
+
+```nginx
+map $http_sec_fetch_mode $early_hints {
+    default "";
+    navigate $http2$http3;
+}
+
+early_hints $early_hints;
+```
+
+Set `enable-early-hints: "false"` in the controller ConfigMap to disable this behavior.
 
 ## gzip-disable
 

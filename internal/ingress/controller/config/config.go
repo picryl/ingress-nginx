@@ -450,6 +450,12 @@ type Configuration struct {
 	// Default: true
 	UseHTTP2 bool `json:"use-http2,omitempty"`
 
+	// EnableEarlyHints enables proxying 103 Early Hints responses from upstreams
+	// to HTTP/2 and HTTP/3 navigation clients.
+	// https://nginx.org/en/docs/http/ngx_http_core_module.html#early_hints
+	// By default this is enabled in the PICRYL fork.
+	EnableEarlyHints bool `json:"enable-early-hints,omitempty"`
+
 	// Disables gzipping of responses for requests with "User-Agent" header fields matching any of
 	// the specified regular expressions.
 	// https://nginx.org/en/docs/http/ngx_http_gzip_module.html#gzip_disable
@@ -847,6 +853,7 @@ func NewDefault() Configuration {
 		VariablesHashBucketSize:          256,
 		VariablesHashMaxSize:             2048,
 		UseHTTP2:                         true,
+		EnableEarlyHints:                 true,
 		DisableProxyInterceptErrors:      false,
 		RelativeRedirects:                false,
 		ProxyStreamTimeout:               "600s",

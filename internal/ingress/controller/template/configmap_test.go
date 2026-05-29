@@ -103,6 +103,7 @@ func TestMergeConfigMapToStruct(t *testing.T) {
 	def.DisableIpv6DNS = true
 	def.DefaultType = "text/plain"
 	def.DebugConnections = []string{"127.0.0.1", "1.1.1.1/24", "::1"}
+	def.EnableEarlyHints = true
 
 	hash, err := hashstructure.Hash(def, hashstructure.FormatV1, &hashstructure.HashOptions{
 		TagName: "json",
@@ -171,6 +172,23 @@ func TestMergeConfigMapToStruct(t *testing.T) {
 
 	if diff := pretty.Compare(to, def); diff != "" {
 		t.Errorf("unexpected diff: (-got +want)\n%s", diff)
+	}
+}
+
+func TestEarlyHintsConfigMapParsing(t *testing.T) {
+	cfg := ReadConfig(map[string]string{})
+	if !cfg.EnableEarlyHints {
+		t.Fatal("expected enable-early-hints to default to true")
+	}
+
+	cfg = ReadConfig(map[string]string{"enable-early-hints": "false"})
+	if cfg.EnableEarlyHints {
+		t.Fatal("expected enable-early-hints=false to disable Early Hints")
+	}
+
+	cfg = ReadConfig(map[string]string{"enable-early-hints": "true"})
+	if !cfg.EnableEarlyHints {
+		t.Fatal("expected enable-early-hints=true to enable Early Hints")
 	}
 }
 

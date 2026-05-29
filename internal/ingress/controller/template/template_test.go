@@ -783,6 +783,52 @@ func mustReadTemplateConfig(t *testing.T) config.TemplateConfig {
 	return dat
 }
 
+func TestTemplateRendersEarlyHintsByDefault(t *testing.T) {
+	dat := mustReadTemplateConfig(t)
+	dat.Cfg.EnableEarlyHints = true
+
+	ngxTpl, err := NewTemplate(nginx.TemplatePath)
+	if err != nil {
+		t.Fatalf("invalid NGINX template: %v", err)
+	}
+
+	rt, err := ngxTpl.Write(&dat)
+	if err != nil {
+		t.Fatalf("invalid NGINX template: %v", err)
+	}
+
+	out := string(rt)
+	if !strings.Contains(out, "map $http_sec_fetch_mode $early_hints") {
+		t.Fatal("expected Early Hints sec-fetch-mode map to be rendered")
+	}
+	if !strings.Contains(out, "navigate $http2$http3;") {
+		t.Fatal("expected Early Hints to be limited to HTTP/2 and HTTP/3 navigation clients")
+	}
+	if !strings.Contains(out, "early_hints $early_hints;") {
+		t.Fatal("expected early_hints directive to be rendered")
+	}
+}
+
+func TestTemplateCanDisableEarlyHints(t *testing.T) {
+	dat := mustReadTemplateConfig(t)
+	dat.Cfg.EnableEarlyHints = false
+
+	ngxTpl, err := NewTemplate(nginx.TemplatePath)
+	if err != nil {
+		t.Fatalf("invalid NGINX template: %v", err)
+	}
+
+	rt, err := ngxTpl.Write(&dat)
+	if err != nil {
+		t.Fatalf("invalid NGINX template: %v", err)
+	}
+
+	out := string(rt)
+	if strings.Contains(out, "early_hints $early_hints;") {
+		t.Fatal("did not expect early_hints directive when enable-early-hints=false")
+	}
+}
+
 func TestTemplateRendersEscapedLocationPath(t *testing.T) {
 	dat := mustReadTemplateConfig(t)
 
