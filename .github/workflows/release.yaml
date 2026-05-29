@@ -17,7 +17,7 @@ permissions:
 
 env:
   REGISTRY: ghcr.io/picryl/ingress-nginx
-  CHART_REGISTRY: oci://ghcr.io/picryl/charts
+  CHART_REGISTRY: oci://ghcr.io/picryl/ingress-nginx/charts
   PLATFORMS: linux/amd64,linux/arm64
 
 jobs:
@@ -26,6 +26,8 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          fetch-depth: 0
 
       - name: Read release variables
         id: vars
@@ -82,6 +84,13 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
+      - name: Login Helm to GHCR
+        run: |
+          echo "${{ secrets.GITHUB_TOKEN }}" \
+            | helm registry login ghcr.io \
+              --username "${{ github.actor }}" \
+              --password-stdin
+
       - name: Build and push NGINX base image
         run: |
           docker buildx build \
@@ -91,6 +100,24 @@ jobs:
             --platform "${PLATFORMS}" \
             -t "${REGISTRY}/nginx:${{ steps.vars.outputs.nginx_tag }}" \
             images/nginx/rootfs
+
+      - name: Resolve NGINX base image digest
+        id: nginx_base
+        shell: bash
+        run: |
+          image="${REGISTRY}/nginx:${{ steps.vars.outputs.nginx_tag }}"
+          for attempt in {1..12}; do
+            digest="$(docker buildx imagetools inspect "${image}" --format '{{.Manifest.Digest}}' 2>/dev/null || true)"
+            if [[ "${digest}" =~ ^sha256:[0-9a-f]{64}$ ]]; then
+              echo "base_image=${image}@${digest}" >> "${GITHUB_OUTPUT}"
+              echo "Resolved ${image}@${digest}"
+              exit 0
+            fi
+            sleep 5
+          done
+
+          echo "::error::Could not resolve pushed multi-platform digest for ${image}."
+          exit 1
 
       - name: Set up Go
         uses: actions/setup-go@4b73464bb391d4059bd26b0524d20df3927bd417 # v6.3.0
@@ -111,7 +138,7 @@ jobs:
             --pull \
             --progress plain \
             --platform "${PLATFORMS}" \
-            --build-arg BASE_IMAGE="${REGISTRY}/nginx:${{ steps.vars.outputs.nginx_tag }}" \
+            --build-arg BASE_IMAGE="${{ steps.nginx_base.outputs.base_image }}" \
             --build-arg VERSION="${{ steps.vars.outputs.controller_tag }}" \
             --build-arg COMMIT_SHA="${GITHUB_SHA}" \
             --build-arg BUILD_ID="${GITHUB_RUN_ID}" \
@@ -125,7 +152,7 @@ jobs:
             --pull \
             --progress plain \
             --platform "${PLATFORMS}" \
-            --build-arg BASE_IMAGE="${REGISTRY}/nginx:${{ steps.vars.outputs.nginx_tag }}" \
+            --build-arg BASE_IMAGE="${{ steps.nginx_base.outputs.base_image }}" \
             --build-arg VERSION="${{ steps.vars.outputs.controller_tag }}" \
             --build-arg COMMIT_SHA="${GITHUB_SHA}" \
             --build-arg BUILD_ID="${GITHUB_RUN_ID}" \
@@ -156,20 +183,60 @@ jobs:
           helm package charts/ingress-nginx --destination dist
           helm push "dist/ingress-nginx-${{ steps.vars.outputs.chart_version }}.tgz" "${CHART_REGISTRY}"
 
+      - name: Verify public image and chart pulls
+        shell: bash
+        run: |
+          docker logout ghcr.io >/dev/null 2>&1 || true
+          helm registry logout ghcr.io >/dev/null 2>&1 || true
+
+          images=(
+            "${REGISTRY}/nginx:${{ steps.vars.outputs.nginx_tag }}"
+            "${{ steps.nginx_base.outputs.base_image }}"
+            "${REGISTRY}/controller:${{ steps.vars.outputs.controller_tag }}"
+            "${REGISTRY}/controller-chroot:${{ steps.vars.outputs.controller_tag }}"
+            "${REGISTRY}/kube-webhook-certgen:${{ steps.vars.outputs.webhook_tag }}"
+          )
+
+          for image in "${images[@]}"; do
+            docker buildx imagetools inspect "${image}" >/dev/null
+          done
+
+          mkdir -p "${RUNNER_TEMP}/public-pull-check"
+          helm pull "${CHART_REGISTRY}/ingress-nginx" \
+            --version "${{ steps.vars.outputs.chart_version }}" \
+            --destination "${RUNNER_TEMP}/public-pull-check"
+
       - name: Bundle static manifests
         run: |
           mkdir -p dist
           tar -czf "dist/static-manifests-${{ steps.vars.outputs.controller_tag }}.tar.gz" deploy/static
 
-      - name: Create or update GitHub release
+      - name: Create or update GitHub release with chart and manifests
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           release_tag="controller-${{ steps.vars.outputs.controller_tag }}"
+          if ! git rev-parse -q --verify "refs/tags/${release_tag}" >/dev/null; then
+            git tag "${release_tag}" "${GITHUB_SHA}"
+          fi
+
           if gh release view "${release_tag}" >/dev/null 2>&1; then
             gh release upload "${release_tag}" dist/* --clobber
           else
             gh release create "${release_tag}" dist/* \
+              --target "${GITHUB_SHA}" \
               --title "PICRYL ingress-nginx ${{ steps.vars.outputs.controller_tag }}" \
               --notes "Images are published under ${REGISTRY}. Helm chart: ${CHART_REGISTRY}/ingress-nginx --version ${{ steps.vars.outputs.chart_version }}."
           fi
+
+      - name: Clean release staging before GoReleaser
+        run: rm -rf dist
+
+      - name: Build and upload GoReleaser artifacts
+        uses: goreleaser/goreleaser-action@4c6ab561adb47e50c45ef534e2155934e91c40c1 # v7.2.0
+        with:
+          distribution: goreleaser
+          version: v2.16.0
+          args: release --clean
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

@@ -1,8 +1,11 @@
+version: 2
 project_name: ingress-nginx
 release:
   github:
     owner: picryl
     name: ingress-nginx
+  mode: keep-existing
+  replace_existing_artifacts: true
 builds:
   - id: ingress-nginx
     goos:
@@ -23,7 +26,8 @@ builds:
       -X k8s.io/ingress-nginx/version.RELEASE={{ .Tag }}
 archives:
   - id: ingress-nginx
-    builds:
+    ids:
     - ingress-nginx
     name_template: "kubectl-{{ .ProjectName }}_{{ .Os }}_{{ .Arch }}"
-    format: tar.gz
+    formats:
+    - tar.gz
