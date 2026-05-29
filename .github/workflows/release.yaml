@@ -1,0 +1,175 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - controller-v*-picryl.*
+  workflow_dispatch:
+    inputs:
+      controller_tag:
+        description: Controller image tag, including leading v
+        required: true
+        default: v1.15.1-picryl.1
+
+permissions:
+  contents: write
+  packages: write
+
+env:
+  REGISTRY: ghcr.io/picryl/ingress-nginx
+  CHART_REGISTRY: oci://ghcr.io/picryl/charts
+  PLATFORMS: linux/amd64,linux/arm64
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+
+      - name: Read release variables
+        id: vars
+        shell: bash
+        run: |
+          committed_controller_tag="$(tr -d '[:space:]' < TAG)"
+          if [[ "${GITHUB_REF_TYPE}" == "tag" ]]; then
+            controller_tag="${GITHUB_REF_NAME#controller-}"
+          else
+            controller_tag="${{ inputs.controller_tag }}"
+          fi
+
+          if [[ "${controller_tag}" != "${committed_controller_tag}" ]]; then
+            echo "::error::Release tag ${controller_tag} does not match committed TAG ${committed_controller_tag}. Update TAG, chart values, and static manifests before publishing."
+            exit 1
+          fi
+
+          chart_app_version="$(awk '/^appVersion:/ {gsub(/"/, "", $2); print $2; exit}' charts/ingress-nginx/Chart.yaml)"
+          if [[ "v${chart_app_version}" != "${controller_tag}" ]]; then
+            echo "::error::Chart appVersion ${chart_app_version} does not match controller tag ${controller_tag}."
+            exit 1
+          fi
+
+          if ! grep -Eq "^[[:space:]]+tag:[[:space:]]+\"?${controller_tag}\"?[[:space:]]*$" charts/ingress-nginx/values.yaml; then
+            echo "::error::Chart values do not reference controller tag ${controller_tag}."
+            exit 1
+          fi
+
+          stale_static_refs="$(grep -RhoE 'ghcr\.io/picryl/ingress-nginx/controller(-chroot)?:v[0-9][^[:space:]"]*' deploy/static | sort -u | grep -v ":${controller_tag}$" || true)"
+          if [[ -n "${stale_static_refs}" ]]; then
+            echo "::error::Static manifests contain controller image references that do not match ${controller_tag}."
+            echo "${stale_static_refs}"
+            exit 1
+          fi
+
+          echo "controller_tag=${controller_tag}" >> "$GITHUB_OUTPUT"
+          echo "nginx_tag=$(cat images/nginx/TAG)" >> "$GITHUB_OUTPUT"
+          echo "webhook_tag=$(cat images/kube-webhook-certgen/TAG)-picryl.1" >> "$GITHUB_OUTPUT"
+          echo "chart_version=$(awk '/^version:/ {print $2; exit}' charts/ingress-nginx/Chart.yaml)" >> "$GITHUB_OUTPUT"
+          echo "go_version=$(cat GOLANG_VERSION)" >> "$GITHUB_OUTPUT"
+
+      - name: Set up QEMU
+        uses: docker/setup-qemu-action@ce360397dd3f832beb865e1373c09c0e9f86d70a # v4.0.0
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@4d04d5d9486b7bd6fa91e7baf45bbb4f8b9deedd # v4.0.0
+        with:
+          platforms: ${{ env.PLATFORMS }}
+
+      - name: Login to GHCR
+        uses: docker/login-action@184bdaa0721073962dff0199f1fb9940f07167d1 # v3.5.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Build and push NGINX base image
+        run: |
+          docker buildx build \
+            --push \
+            --pull \
+            --progress plain \
+            --platform "${PLATFORMS}" \
+            -t "${REGISTRY}/nginx:${{ steps.vars.outputs.nginx_tag }}" \
+            images/nginx/rootfs
+
+      - name: Set up Go
+        uses: actions/setup-go@4b73464bb391d4059bd26b0524d20df3927bd417 # v6.3.0
+        with:
+          go-version: ${{ steps.vars.outputs.go_version }}
+          check-latest: true
+
+      - name: Build controller binaries
+        run: |
+          for arch in amd64 arm64; do
+            ARCH="${arch}" TAG="${{ steps.vars.outputs.controller_tag }}" make build
+          done
+
+      - name: Build and push controller image
+        run: |
+          docker buildx build \
+            --push \
+            --pull \
+            --progress plain \
+            --platform "${PLATFORMS}" \
+            --build-arg BASE_IMAGE="${REGISTRY}/nginx:${{ steps.vars.outputs.nginx_tag }}" \
+            --build-arg VERSION="${{ steps.vars.outputs.controller_tag }}" \
+            --build-arg COMMIT_SHA="${GITHUB_SHA}" \
+            --build-arg BUILD_ID="${GITHUB_RUN_ID}" \
+            -t "${REGISTRY}/controller:${{ steps.vars.outputs.controller_tag }}" \
+            rootfs
+
+      - name: Build and push chroot controller image
+        run: |
+          docker buildx build \
+            --push \
+            --pull \
+            --progress plain \
+            --platform "${PLATFORMS}" \
+            --build-arg BASE_IMAGE="${REGISTRY}/nginx:${{ steps.vars.outputs.nginx_tag }}" \
+            --build-arg VERSION="${{ steps.vars.outputs.controller_tag }}" \
+            --build-arg COMMIT_SHA="${GITHUB_SHA}" \
+            --build-arg BUILD_ID="${GITHUB_RUN_ID}" \
+            -t "${REGISTRY}/controller-chroot:${{ steps.vars.outputs.controller_tag }}" \
+            -f rootfs/Dockerfile-chroot \
+            rootfs
+
+      - name: Build and push webhook certgen image
+        run: |
+          docker buildx build \
+            --push \
+            --pull \
+            --progress plain \
+            --platform "${PLATFORMS}" \
+            --build-arg GOLANG_VERSION="${{ steps.vars.outputs.go_version }}" \
+            -t "${REGISTRY}/kube-webhook-certgen:${{ steps.vars.outputs.webhook_tag }}" \
+            images/kube-webhook-certgen/rootfs
+
+      - name: Set up Helm
+        uses: azure/setup-helm@1a275c3b69536ee54be43f2070a358922e12c8d4 # v4.3.1
+        with:
+          version: v4.1.3
+
+      - name: Package and push Helm chart
+        run: |
+          mkdir -p dist
+          helm lint charts/ingress-nginx
+          helm package charts/ingress-nginx --destination dist
+          helm push "dist/ingress-nginx-${{ steps.vars.outputs.chart_version }}.tgz" "${CHART_REGISTRY}"
+
+      - name: Bundle static manifests
+        run: |
+          mkdir -p dist
+          tar -czf "dist/static-manifests-${{ steps.vars.outputs.controller_tag }}.tar.gz" deploy/static
+
+      - name: Create or update GitHub release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          release_tag="controller-${{ steps.vars.outputs.controller_tag }}"
+          if gh release view "${release_tag}" >/dev/null 2>&1; then
+            gh release upload "${release_tag}" dist/* --clobber
+          else
+            gh release create "${release_tag}" dist/* \
+              --title "PICRYL ingress-nginx ${{ steps.vars.outputs.controller_tag }}" \
+              --notes "Images are published under ${REGISTRY}. Helm chart: ${CHART_REGISTRY}/ingress-nginx --version ${{ steps.vars.outputs.chart_version }}."
+          fi
