@@ -3,6 +3,26 @@ templates:
   - admission-webhooks/job-patch/job-patchWebhook.yaml
 
 tests:
+  - it: should use the Picryl webhook image repository by default
+    set:
+      controller.admissionWebhooks.patch.image.tag: custom-tag
+      controller.admissionWebhooks.patch.image.digest: sha256:testdigest
+    asserts:
+      - equal:
+          path: spec.template.spec.containers[0].image
+          value: ghcr.io/picryl/ingress-nginx/kube-webhook-certgen:custom-tag@sha256:testdigest
+
+  - it: should honor webhook patch registry and image overrides
+    set:
+      controller.admissionWebhooks.patch.image.registry: custom.registry.io
+      controller.admissionWebhooks.patch.image.image: custom-repo/kube-webhook-certgen
+      controller.admissionWebhooks.patch.image.tag: custom-tag
+      controller.admissionWebhooks.patch.image.digest: sha256:testdigest
+    asserts:
+      - equal:
+          path: spec.template.spec.containers[0].image
+          value: custom.registry.io/custom-repo/kube-webhook-certgen:custom-tag@sha256:testdigest
+
   - it: should create a Job with token auto-mounting disabled if `controller.admissionWebhooks.patch.serviceAccount.automountServiceAccountToken` is false
     set:
       controller.admissionWebhooks.patch.serviceAccount.automountServiceAccountToken: false

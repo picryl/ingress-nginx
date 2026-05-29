@@ -79,6 +79,32 @@ Get specific image
 {{- end -}}
 
 {{/*
+Get controller image path.
+*/}}
+{{- define "ingress-nginx.controllerImagePath" -}}
+{{- if and .repository (eq .registry "registry.k8s.io") (eq .image "ingress-nginx/controller") -}}
+{{- if .chroot -}}
+{{- printf "%s-chroot" .repository -}}
+{{- else -}}
+{{- printf "%s" .repository -}}
+{{- end -}}
+{{- else -}}
+{{- printf "%s/%s" .registry (include "ingress-nginx.image" .) -}}
+{{- end -}}
+{{- end -}}
+
+{{/*
+Get webhook patch image path.
+*/}}
+{{- define "ingress-nginx.webhookPatchImagePath" -}}
+{{- if and .repository (eq .registry "registry.k8s.io") (eq .image "ingress-nginx/kube-webhook-certgen") -}}
+{{- printf "%s" .repository -}}
+{{- else -}}
+{{- printf "%s/%s" .registry .image -}}
+{{- end -}}
+{{- end -}}
+
+{{/*
 Get specific image digest
 */}}
 {{- define "ingress-nginx.imageDigest" -}}
