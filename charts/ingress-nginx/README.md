@@ -1,6 +1,6 @@
 # ingress-nginx
 
-[ingress-nginx](https://github.com/kubernetes/ingress-nginx) Ingress controller for Kubernetes using NGINX as a reverse proxy and load balancer
+[ingress-nginx](https://github.com/picryl/ingress-nginx) PICRYL-maintained ingress-nginx fork using NGINX as a reverse proxy and load balancer
 
 ![Version: 4.15.1-picryl.1](https://img.shields.io/badge/Version-4.15.1--picryl.1-informational?style=flat-square) ![AppVersion: 1.15.1-picryl.1](https://img.shields.io/badge/AppVersion-1.15.1--picryl.1-informational?style=flat-square)
 
@@ -12,11 +12,10 @@ This chart bootstraps an ingress-nginx deployment on a [Kubernetes](http://kuber
 
 Kubernetes: `>=1.21.0-0`
 
-## Get Repo Info
+## Get Chart Info
 
 ```console
-helm repo add ingress-nginx https://kubernetes.github.io/ingress-nginx
-helm repo update
+helm show chart oci://ghcr.io/picryl/charts/ingress-nginx --version 4.15.1-picryl.1
 ```
 
 ## Install Chart
@@ -24,7 +23,7 @@ helm repo update
 **Important:** only helm3 is supported
 
 ```console
-helm install [RELEASE_NAME] ingress-nginx/ingress-nginx
+helm install [RELEASE_NAME] oci://ghcr.io/picryl/charts/ingress-nginx --version 4.15.1-picryl.1
 ```
 
 The command deploys ingress-nginx on the Kubernetes cluster in the default configuration.
@@ -46,14 +45,14 @@ _See [helm uninstall](https://helm.sh/docs/helm/helm_uninstall/) for command doc
 ## Upgrading Chart
 
 ```console
-helm upgrade [RELEASE_NAME] [CHART] --install
+helm upgrade [RELEASE_NAME] oci://ghcr.io/picryl/charts/ingress-nginx --version 4.15.1-picryl.1 --install
 ```
 
 _See [helm upgrade](https://helm.sh/docs/helm/helm_upgrade/) for command documentation._
 
 ### Migrating from stable/nginx-ingress
 
-There are two main ways to migrate a release from `stable/nginx-ingress` to `ingress-nginx/ingress-nginx` chart:
+There are two main ways to migrate a release from `stable/nginx-ingress` to this chart:
 
 1. For Nginx Ingress controllers used for non-critical services, the easiest method is to [uninstall](#uninstall-chart) the old release and [install](#install-chart) the new one
 1. For critical services in production that require zero-downtime, you will want to:
@@ -62,14 +61,14 @@ There are two main ways to migrate a release from `stable/nginx-ingress` to `ing
     1. Log traffic from both controllers during this changeover
     1. [Uninstall](#uninstall-chart) the old controller once traffic has fully drained from it
 
-Note that there are some different and upgraded configurations between the two charts, described by Rimas Mocevicius from JFrog in the "Upgrading to ingress-nginx Helm chart" section of [Migrating from Helm chart nginx-ingress to ingress-nginx](https://rimusz.net/migrating-to-ingress-nginx). As the `ingress-nginx/ingress-nginx` chart continues to update, you will want to check current differences by running [helm configuration](#configuration) commands on both charts.
+Note that there are some different and upgraded configurations between the two charts, described by Rimas Mocevicius from JFrog in the "Upgrading to ingress-nginx Helm chart" section of [Migrating from Helm chart nginx-ingress to ingress-nginx](https://rimusz.net/migrating-to-ingress-nginx). As this chart continues to update, you will want to check current differences by running [helm configuration](#configuration) commands on both charts.
 
 ## Configuration
 
 See [Customizing the Chart Before Installing](https://helm.sh/docs/intro/using_helm/#customizing-the-chart-before-installing). To see all configurable options with detailed comments, visit the chart's [values.yaml](./values.yaml), or run these configuration commands:
 
 ```console
-helm show values ingress-nginx/ingress-nginx
+helm show values oci://ghcr.io/picryl/charts/ingress-nginx --version 4.15.1-picryl.1
 ```
 
 ### PodDisruptionBudget
