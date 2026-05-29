@@ -23,6 +23,36 @@ balancer.
 
 [Learn more about Ingress on the Kubernetes documentation site](https://kubernetes.io/docs/concepts/services-networking/ingress/).
 
+## PICRYL Fork
+
+This repository is a PICRYL-maintained public fork of `kubernetes/ingress-nginx`.
+
+Default artifacts:
+
+- Controller image: `ghcr.io/picryl/ingress-nginx/controller:v1.15.1-picryl.1`
+- Chroot controller image: `ghcr.io/picryl/ingress-nginx/controller-chroot:v1.15.1-picryl.1`
+- NGINX base image: `ghcr.io/picryl/ingress-nginx/nginx:v2.3.0-picryl.1`
+- Admission webhook certgen image: `ghcr.io/picryl/ingress-nginx/kube-webhook-certgen:v1.6.9-picryl.1`
+- Helm chart: `oci://ghcr.io/picryl/ingress-nginx/charts/ingress-nginx`
+
+Install:
+
+```bash
+helm install ingress-nginx oci://ghcr.io/picryl/ingress-nginx/charts/ingress-nginx \
+  --version 4.15.1-picryl.1 \
+  --namespace ingress-nginx \
+  --create-namespace
+```
+
+The fork enables NGINX HTTP `103 Early Hints` proxying by default. Disable it with:
+
+```bash
+helm upgrade ingress-nginx oci://ghcr.io/picryl/ingress-nginx/charts/ingress-nginx \
+  --version 4.15.1-picryl.1 \
+  --namespace ingress-nginx \
+  --set controller.config.enable-early-hints=false
+```
+
 ## Usage warnings
 
 If you are not already using ingress-nginx, you should not be deploying it as it is [not being developed](#retiring). Instead you should identify a [Gateway API](https://gateway-api.sigs.k8s.io/guides/) implementation and use it.
@@ -43,6 +73,8 @@ For detailed changes on the `ingress-nginx` helm chart, please check the changel
 [CHANGELOG-$current-version.md](./charts/ingress-nginx/changelog) file.
 
 ### Supported Versions table
+
+The table below is inherited from upstream `kubernetes/ingress-nginx`. For this fork's current Picryl artifact versions, see the Picryl fork section above.
 
 Supported versions for the ingress-nginx project mean that we have completed E2E tests, and they are passing for
 the versions listed. Ingress-Nginx versions **may** work on older versions, but the project does not make that guarantee.

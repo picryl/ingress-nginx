@@ -51,6 +51,14 @@ helm upgrade --install ingress-nginx ingress-nginx \
   --namespace ingress-nginx --create-namespace
 ```
 
+For the PICRYL-maintained fork, use the OCI chart:
+
+```console
+helm upgrade --install ingress-nginx oci://ghcr.io/picryl/ingress-nginx/charts/ingress-nginx \
+  --version 4.15.1-picryl.1 \
+  --namespace ingress-nginx --create-namespace
+```
+
 It will install the controller in the `ingress-nginx` namespace, creating that namespace if it doesn't already exist.
 
 !!! info

@@ -84,13 +84,6 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
-      - name: Login Helm to GHCR
-        run: |
-          echo "${{ secrets.GITHUB_TOKEN }}" \
-            | helm registry login ghcr.io \
-              --username "${{ github.actor }}" \
-              --password-stdin
-
       - name: Build and push NGINX base image
         run: |
           docker buildx build \
@@ -175,6 +168,13 @@ jobs:
         uses: azure/setup-helm@1a275c3b69536ee54be43f2070a358922e12c8d4 # v4.3.1
         with:
           version: v4.1.3
+
+      - name: Login Helm to GHCR
+        run: |
+          echo "${{ secrets.GITHUB_TOKEN }}" \
+            | helm registry login ghcr.io \
+              --username "${{ github.actor }}" \
+              --password-stdin
 
       - name: Package and push Helm chart
         run: |
