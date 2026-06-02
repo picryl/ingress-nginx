@@ -183,12 +183,9 @@ jobs:
           helm package charts/ingress-nginx --destination dist
           helm push "dist/ingress-nginx-${{ steps.vars.outputs.chart_version }}.tgz" "${CHART_REGISTRY}"
 
-      - name: Verify public image and chart pulls
+      - name: Verify authenticated image and chart pulls
         shell: bash
         run: |
-          docker logout ghcr.io >/dev/null 2>&1 || true
-          helm registry logout ghcr.io >/dev/null 2>&1 || true
-
           images=(
             "${REGISTRY}/nginx:${{ steps.vars.outputs.nginx_tag }}"
             "${{ steps.nginx_base.outputs.base_image }}"
@@ -201,10 +198,10 @@ jobs:
             docker buildx imagetools inspect "${image}" >/dev/null
           done
 
-          mkdir -p "${RUNNER_TEMP}/public-pull-check"
+          mkdir -p "${RUNNER_TEMP}/private-pull-check"
           helm pull "${CHART_REGISTRY}/ingress-nginx" \
             --version "${{ steps.vars.outputs.chart_version }}" \
-            --destination "${RUNNER_TEMP}/public-pull-check"
+            --destination "${RUNNER_TEMP}/private-pull-check"
 
       - name: Bundle static manifests
         run: |

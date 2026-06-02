@@ -35,13 +35,28 @@ Default artifacts:
 - Admission webhook certgen image: `ghcr.io/picryl/ingress-nginx/kube-webhook-certgen:v1.6.9-picryl.1`
 - Helm chart: `oci://ghcr.io/picryl/ingress-nginx/charts/ingress-nginx`
 
+These GHCR packages are private. Log in with a GitHub token that has package read access before installing:
+
+```bash
+export GHCR_USER=your-github-user
+export GHCR_TOKEN=your-token-with-package-read-access
+echo "${GHCR_TOKEN}" | docker login ghcr.io --username "${GHCR_USER}" --password-stdin
+echo "${GHCR_TOKEN}" | helm registry login ghcr.io --username "${GHCR_USER}" --password-stdin
+kubectl create namespace ingress-nginx
+kubectl create secret docker-registry ghcr-picryl \
+  --namespace ingress-nginx \
+  --docker-server=ghcr.io \
+  --docker-username="${GHCR_USER}" \
+  --docker-password="${GHCR_TOKEN}"
+```
+
 Install:
 
 ```bash
 helm install ingress-nginx oci://ghcr.io/picryl/ingress-nginx/charts/ingress-nginx \
   --version 4.15.1-picryl.1 \
   --namespace ingress-nginx \
-  --create-namespace
+  --set 'imagePullSecrets[0].name=ghcr-picryl'
 ```
 
 The fork enables NGINX HTTP `103 Early Hints` proxying by default. Disable it with:
@@ -50,6 +65,7 @@ The fork enables NGINX HTTP `103 Early Hints` proxying by default. Disable it wi
 helm upgrade ingress-nginx oci://ghcr.io/picryl/ingress-nginx/charts/ingress-nginx \
   --version 4.15.1-picryl.1 \
   --namespace ingress-nginx \
+  --set 'imagePullSecrets[0].name=ghcr-picryl' \
   --set controller.config.enable-early-hints=false
 ```
 
@@ -145,13 +161,10 @@ Thanks for taking the time to join our community and start contributing!
 
 - This project adheres to the [Kubernetes Community Code of Conduct](https://git.k8s.io/community/code-of-conduct.md).
   By participating in this project, you agree to abide by its terms.
-- **Contributing**: Documentation contributions are welcome.
+- **Contributing**: This PICRYL fork accepts GitHub issues for public tracking, but does not accept pull requests. Pull requests are automatically closed.
 
-  - Read [`CONTRIBUTING.md`](CONTRIBUTING.md) for information about the workflow that we
-    expect and instructions on the developer certificate of origin that we require.
-  - Join our Kubernetes Slack channel for developer discussion : [#ingress-nginx-dev](https://kubernetes.slack.com/archives/C021E147ZA4).
-  - Submit GitHub issues for documentation problems.
-    - Please make sure to read the [Issue Reporting Checklist](https://github.com/kubernetes/ingress-nginx/blob/main/CONTRIBUTING.md#issue-reporting-guidelines) before opening an issue. Issues not conforming to the guidelines **may be closed immediately**.
+  - Submit GitHub issues for documentation problems, bug reports, and operational discussion.
+  - Maintainers apply changes through internal maintenance branches.
 
 - **Support**:
 

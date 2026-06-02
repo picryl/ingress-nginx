@@ -53,13 +53,29 @@ helm upgrade --install ingress-nginx ingress-nginx \
 
 For the PICRYL-maintained fork, use the OCI chart:
 
+The PICRYL GHCR packages are private, so log in first with a GitHub token that has package read access and create an image pull secret for the installed Pods:
+
+```console
+export GHCR_USER=your-github-user
+export GHCR_TOKEN=your-token-with-package-read-access
+echo "${GHCR_TOKEN}" | docker login ghcr.io --username "${GHCR_USER}" --password-stdin
+echo "${GHCR_TOKEN}" | helm registry login ghcr.io --username "${GHCR_USER}" --password-stdin
+kubectl create namespace ingress-nginx
+kubectl create secret docker-registry ghcr-picryl \
+  --namespace ingress-nginx \
+  --docker-server=ghcr.io \
+  --docker-username="${GHCR_USER}" \
+  --docker-password="${GHCR_TOKEN}"
+```
+
 ```console
 helm upgrade --install ingress-nginx oci://ghcr.io/picryl/ingress-nginx/charts/ingress-nginx \
   --version 4.15.1-picryl.1 \
-  --namespace ingress-nginx --create-namespace
+  --namespace ingress-nginx \
+  --set 'imagePullSecrets[0].name=ghcr-picryl'
 ```
 
-It will install the controller in the `ingress-nginx` namespace, creating that namespace if it doesn't already exist.
+It will install the controller in the `ingress-nginx` namespace created above.
 
 !!! info
     This command is *idempotent*:

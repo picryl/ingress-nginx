@@ -1,6 +1,6 @@
 # PICRYL Fork Release Process
 
-This fork publishes public images, OCI Helm charts, and release bundles to GHCR from GitHub Actions.
+This fork publishes private GHCR images, private OCI Helm charts, and release bundles from GitHub Actions.
 
 ## Release Tags
 
@@ -47,9 +47,13 @@ git push origin controller-v1.15.1-picryl.1
 ```
 
 10. Watch the `Release` workflow complete.
-11. Verify public artifacts:
+11. Verify authenticated artifacts after logging in with a GitHub token that has package read access:
 
 ```bash
+export GHCR_USER=your-github-user
+export GHCR_TOKEN=your-token-with-package-read-access
+echo "${GHCR_TOKEN}" | docker login ghcr.io --username "${GHCR_USER}" --password-stdin
+echo "${GHCR_TOKEN}" | helm registry login ghcr.io --username "${GHCR_USER}" --password-stdin
 docker buildx imagetools inspect ghcr.io/picryl/ingress-nginx/controller:v1.15.1-picryl.1
 docker buildx imagetools inspect ghcr.io/picryl/ingress-nginx/controller-chroot:v1.15.1-picryl.1
 docker buildx imagetools inspect ghcr.io/picryl/ingress-nginx/nginx:v2.3.0-picryl.1

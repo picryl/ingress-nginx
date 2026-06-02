@@ -12,6 +12,21 @@ This chart bootstraps an ingress-nginx deployment on a [Kubernetes](http://kuber
 
 Kubernetes: `>=1.21.0-0`
 
+## Registry Authentication
+
+PICRYL GHCR packages are private. Log in with a GitHub token that has package read access, and create an image pull secret for the installed Pods:
+
+```console
+export GHCR_USER=your-github-user
+export GHCR_TOKEN=your-token-with-package-read-access
+echo "${GHCR_TOKEN}" | docker login ghcr.io --username "${GHCR_USER}" --password-stdin
+echo "${GHCR_TOKEN}" | helm registry login ghcr.io --username "${GHCR_USER}" --password-stdin
+kubectl create secret docker-registry ghcr-picryl \
+  --docker-server=ghcr.io \
+  --docker-username="${GHCR_USER}" \
+  --docker-password="${GHCR_TOKEN}"
+```
+
 ## Get Chart Info
 
 ```console
@@ -23,7 +38,7 @@ helm show chart oci://ghcr.io/picryl/ingress-nginx/charts/ingress-nginx --versio
 **Important:** only helm3 is supported
 
 ```console
-helm install [RELEASE_NAME] oci://ghcr.io/picryl/ingress-nginx/charts/ingress-nginx --version 4.15.1-picryl.1
+helm install [RELEASE_NAME] oci://ghcr.io/picryl/ingress-nginx/charts/ingress-nginx --version 4.15.1-picryl.1 --set 'imagePullSecrets[0].name=ghcr-picryl'
 ```
 
 The command deploys ingress-nginx on the Kubernetes cluster in the default configuration.
@@ -45,7 +60,7 @@ _See [helm uninstall](https://helm.sh/docs/helm/helm_uninstall/) for command doc
 ## Upgrading Chart
 
 ```console
-helm upgrade [RELEASE_NAME] oci://ghcr.io/picryl/ingress-nginx/charts/ingress-nginx --version 4.15.1-picryl.1 --install
+helm upgrade [RELEASE_NAME] oci://ghcr.io/picryl/ingress-nginx/charts/ingress-nginx --version 4.15.1-picryl.1 --install --set 'imagePullSecrets[0].name=ghcr-picryl'
 ```
 
 _See [helm upgrade](https://helm.sh/docs/helm/helm_upgrade/) for command documentation._
