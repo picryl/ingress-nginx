@@ -39,15 +39,16 @@ PLATFORMS=linux/amd64 IMAGE=ghcr.io/picryl/ingress-nginx/nginx TAG=$(cat images/
 ```
 
 8. Push the release branch to `picryl/ingress-nginx`.
-9. Create and push the controller release tag:
+9. Run the `Release` workflow with `controller_tag=v1.15.1-picryl.1`. The normal private release publishes `linux/amd64` artifacts using the committed `NGINX_BASE`. Leave `build_nginx_base=false` unless `images/nginx/TAG`, `NGINX_BASE`, or the NGINX rootfs build inputs changed and the NGINX base image must be rebuilt.
+10. To publish by tag instead of manual dispatch, create and push the controller release tag:
 
 ```bash
 git tag controller-v1.15.1-picryl.1
 git push origin controller-v1.15.1-picryl.1
 ```
 
-10. Watch the `Release` workflow complete.
-11. Verify authenticated artifacts after logging in with a GitHub token that has package read access:
+11. Watch the `Release` workflow complete.
+12. Verify authenticated artifacts after logging in with a GitHub token that has package read access:
 
 ```bash
 export GHCR_USER=your-github-user

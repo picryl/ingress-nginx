@@ -10,6 +10,10 @@ on:
         description: Controller image tag, including leading v
         required: true
         default: v1.15.1-picryl.1
+      build_nginx_base:
+        description: Rebuild and push the NGINX base image instead of using committed NGINX_BASE
+        required: true
+        default: "false"
 
 permissions:
   contents: write
@@ -18,7 +22,7 @@ permissions:
 env:
   REGISTRY: ghcr.io/picryl/ingress-nginx
   CHART_REGISTRY: oci://ghcr.io/picryl/ingress-nginx/charts
-  PLATFORMS: linux/amd64,linux/arm64
+  PLATFORMS: linux/amd64
 
 jobs:
   release:
@@ -85,6 +89,7 @@ jobs:
           password: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Build and push NGINX base image
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.build_nginx_base == 'true' }}
         run: |
           docker buildx build \
             --push \
@@ -98,6 +103,14 @@ jobs:
         id: nginx_base
         shell: bash
         run: |
+          if [[ "${{ github.event_name }}" != "workflow_dispatch" || "${{ inputs.build_nginx_base }}" != "true" ]]; then
+            base_image="$(tr -d '[:space:]' < NGINX_BASE)"
+            docker buildx imagetools inspect "${base_image}" >/dev/null
+            echo "base_image=${base_image}" >> "${GITHUB_OUTPUT}"
+            echo "Using committed NGINX base image ${base_image}"
+            exit 0
+          fi
+
           image="${REGISTRY}/nginx:${{ steps.vars.outputs.nginx_tag }}"
           for attempt in {1..12}; do
             digest="$(docker buildx imagetools inspect "${image}" --format '{{.Manifest.Digest}}' 2>/dev/null || true)"
@@ -120,7 +133,8 @@ jobs:
 
       - name: Build controller binaries
         run: |
-          for arch in amd64 arm64; do
+          for platform in ${PLATFORMS//,/ }; do
+            arch="${platform#linux/}"
             ARCH="${arch}" TAG="${{ steps.vars.outputs.controller_tag }}" make build
           done
 
