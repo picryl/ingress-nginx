@@ -1,9 +1,6 @@
 name: Release
 
 on:
-  push:
-    tags:
-      - controller-v*-picryl.*
   workflow_dispatch:
     inputs:
       controller_tag:
@@ -13,7 +10,7 @@ on:
       build_nginx_base:
         description: Rebuild and push the NGINX base image instead of using committed NGINX_BASE
         required: true
-        default: "false"
+        default: "true"
 
 permissions:
   contents: write
@@ -38,11 +35,7 @@ jobs:
         shell: bash
         run: |
           committed_controller_tag="$(tr -d '[:space:]' < TAG)"
-          if [[ "${GITHUB_REF_TYPE}" == "tag" ]]; then
-            controller_tag="${GITHUB_REF_NAME#controller-}"
-          else
-            controller_tag="${{ inputs.controller_tag }}"
-          fi
+          controller_tag="${{ inputs.controller_tag }}"
 
           if [[ "${controller_tag}" != "${committed_controller_tag}" ]]; then
             echo "::error::Release tag ${controller_tag} does not match committed TAG ${committed_controller_tag}. Update TAG, chart values, and static manifests before publishing."
