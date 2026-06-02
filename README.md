@@ -29,8 +29,8 @@ This repository is a PICRYL-maintained public fork of `kubernetes/ingress-nginx`
 
 Default artifacts:
 
-- Controller image: `ghcr.io/picryl/ingress-nginx/controller:v1.15.1-picryl.1`
-- Chroot controller image: `ghcr.io/picryl/ingress-nginx/controller-chroot:v1.15.1-picryl.1`
+- Controller image: `ghcr.io/picryl/ingress-nginx/controller:v1.16.0-picryl`
+- Chroot controller image: `ghcr.io/picryl/ingress-nginx/controller-chroot:v1.16.0-picryl`
 - NGINX base image: `ghcr.io/picryl/ingress-nginx/nginx:v2.3.0-picryl.1`
 - Admission webhook certgen image: `ghcr.io/picryl/ingress-nginx/kube-webhook-certgen:v1.6.9-picryl.1`
 - Helm chart: `oci://ghcr.io/picryl/ingress-nginx/charts/ingress-nginx`
@@ -54,7 +54,7 @@ Install:
 
 ```bash
 helm install ingress-nginx oci://ghcr.io/picryl/ingress-nginx/charts/ingress-nginx \
-  --version 4.15.1-picryl.1 \
+  --version 4.16.0-picryl \
   --namespace ingress-nginx \
   --set 'imagePullSecrets[0].name=ghcr-picryl'
 ```
@@ -63,7 +63,7 @@ The fork enables NGINX HTTP `103 Early Hints` proxying by default. Disable it wi
 
 ```bash
 helm upgrade ingress-nginx oci://ghcr.io/picryl/ingress-nginx/charts/ingress-nginx \
-  --version 4.15.1-picryl.1 \
+  --version 4.16.0-picryl \
   --namespace ingress-nginx \
   --set 'imagePullSecrets[0].name=ghcr-picryl' \
   --set controller.config.enable-early-hints=false

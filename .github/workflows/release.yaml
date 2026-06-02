@@ -6,7 +6,7 @@ on:
       controller_tag:
         description: Controller image tag, including leading v
         required: true
-        default: v1.15.1-picryl.1
+        default: v1.16.0-picryl
       build_nginx_base:
         description: Rebuild and push the NGINX base image instead of using committed NGINX_BASE
         required: true
@@ -219,7 +219,7 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          release_tag="controller-${{ steps.vars.outputs.controller_tag }}"
+          release_tag="${{ steps.vars.outputs.controller_tag }}"
           if ! git rev-parse -q --verify "refs/tags/${release_tag}" >/dev/null; then
             git tag "${release_tag}" "${GITHUB_SHA}"
           fi
@@ -229,7 +229,7 @@ jobs:
           else
             gh release create "${release_tag}" dist/* \
               --target "${GITHUB_SHA}" \
-              --title "PICRYL ingress-nginx ${{ steps.vars.outputs.controller_tag }}" \
+              --title "PICRYL ingress-nginx controller-${{ steps.vars.outputs.controller_tag }}" \
               --notes "Images are published under ${REGISTRY}. Helm chart: ${CHART_REGISTRY}/ingress-nginx --version ${{ steps.vars.outputs.chart_version }}."
           fi
 

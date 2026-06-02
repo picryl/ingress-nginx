@@ -70,7 +70,7 @@ kubectl create secret docker-registry ghcr-picryl \
 
 ```console
 helm upgrade --install ingress-nginx oci://ghcr.io/picryl/ingress-nginx/charts/ingress-nginx \
-  --version 4.15.1-picryl.1 \
+  --version 4.16.0-picryl \
   --namespace ingress-nginx \
   --set 'imagePullSecrets[0].name=ghcr-picryl'
 ```

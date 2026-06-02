@@ -2,7 +2,7 @@
 
 [ingress-nginx](https://github.com/picryl/ingress-nginx) PICRYL-maintained ingress-nginx fork using NGINX as a reverse proxy and load balancer
 
-![Version: 4.15.1-picryl.1](https://img.shields.io/badge/Version-4.15.1--picryl.1-informational?style=flat-square) ![AppVersion: 1.15.1-picryl.1](https://img.shields.io/badge/AppVersion-1.15.1--picryl.1-informational?style=flat-square)
+![Version: 4.16.0-picryl](https://img.shields.io/badge/Version-4.15.1--picryl.1-informational?style=flat-square) ![AppVersion: 1.16.0-picryl](https://img.shields.io/badge/AppVersion-1.15.1--picryl.1-informational?style=flat-square)
 
 To use, add `ingressClassName: nginx` spec field or the `kubernetes.io/ingress.class: nginx` annotation to your Ingress resources.
 
@@ -30,7 +30,7 @@ kubectl create secret docker-registry ghcr-picryl \
 ## Get Chart Info
 
 ```console
-helm show chart oci://ghcr.io/picryl/ingress-nginx/charts/ingress-nginx --version 4.15.1-picryl.1
+helm show chart oci://ghcr.io/picryl/ingress-nginx/charts/ingress-nginx --version 4.16.0-picryl
 ```
 
 ## Install Chart
@@ -38,7 +38,7 @@ helm show chart oci://ghcr.io/picryl/ingress-nginx/charts/ingress-nginx --versio
 **Important:** only helm3 is supported
 
 ```console
-helm install [RELEASE_NAME] oci://ghcr.io/picryl/ingress-nginx/charts/ingress-nginx --version 4.15.1-picryl.1 --set 'imagePullSecrets[0].name=ghcr-picryl'
+helm install [RELEASE_NAME] oci://ghcr.io/picryl/ingress-nginx/charts/ingress-nginx --version 4.16.0-picryl --set 'imagePullSecrets[0].name=ghcr-picryl'
 ```
 
 The command deploys ingress-nginx on the Kubernetes cluster in the default configuration.
@@ -60,7 +60,7 @@ _See [helm uninstall](https://helm.sh/docs/helm/helm_uninstall/) for command doc
 ## Upgrading Chart
 
 ```console
-helm upgrade [RELEASE_NAME] oci://ghcr.io/picryl/ingress-nginx/charts/ingress-nginx --version 4.15.1-picryl.1 --install --set 'imagePullSecrets[0].name=ghcr-picryl'
+helm upgrade [RELEASE_NAME] oci://ghcr.io/picryl/ingress-nginx/charts/ingress-nginx --version 4.16.0-picryl --install --set 'imagePullSecrets[0].name=ghcr-picryl'
 ```
 
 _See [helm upgrade](https://helm.sh/docs/helm/helm_upgrade/) for command documentation._
@@ -83,7 +83,7 @@ Note that there are some different and upgraded configurations between the two c
 See [Customizing the Chart Before Installing](https://helm.sh/docs/intro/using_helm/#customizing-the-chart-before-installing). To see all configurable options with detailed comments, visit the chart's [values.yaml](./values.yaml), or run these configuration commands:
 
 ```console
-helm show values oci://ghcr.io/picryl/ingress-nginx/charts/ingress-nginx --version 4.15.1-picryl.1
+helm show values oci://ghcr.io/picryl/ingress-nginx/charts/ingress-nginx --version 4.16.0-picryl
 ```
 
 ### PodDisruptionBudget
@@ -374,7 +374,7 @@ metadata:
 | controller.image.runAsNonRoot | bool | `true` |  |
 | controller.image.runAsUser | int | `101` | This value must not be changed using the official image. uid=101(www-data) gid=82(www-data) groups=82(www-data) |
 | controller.image.seccompProfile.type | string | `"RuntimeDefault"` |  |
-| controller.image.tag | string | `"v1.15.1-picryl.1"` |  |
+| controller.image.tag | string | `"v1.16.0-picryl"` |  |
 | controller.ingressClass | string | `"nginx"` | For backwards compatibility with ingress.class annotation, use ingressClass. Algorithm is as follows, first ingressClassName is considered, if not present, controller looks for ingress.class annotation |
 | controller.ingressClassByName | bool | `false` | Process IngressClass per name (additionally as per spec.controller). |
 | controller.ingressClassResource | object | `{"aliases":[],"annotations":{},"controllerValue":"k8s.io/ingress-nginx","default":false,"enabled":true,"name":"nginx","parameters":{}}` | This section refers to the creation of the IngressClass resource. IngressClasses are immutable and cannot be changed after creation. We do not support namespaced IngressClasses, yet, so a ClusterRole and a ClusterRoleBinding is required. |

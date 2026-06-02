@@ -4,17 +4,18 @@ This fork publishes private GHCR images, private OCI Helm charts, and release bu
 
 ## Release Tags
 
-- Controller release tag: `controller-v1.15.1-picryl.1`
-- Controller image tag: `v1.15.1-picryl.1`
+- Controller release tag: `v1.16.0-picryl`
+- Controller release title: `controller-v1.16.0-picryl`
+- Controller image tag: `v1.16.0-picryl`
 - NGINX base image tag: `v2.3.0-picryl.1`
 - Admission webhook certgen image tag: `v1.6.9-picryl.1`
-- Helm chart version: `4.15.1-picryl.1`
+- Helm chart version: `4.16.0-picryl`
 
 ## Required Version Consistency
 
 Before publishing, ensure these committed files agree with the release tag:
 
-- `TAG` contains the controller image tag without the `controller-` prefix.
+- `TAG` contains the semver controller image tag.
 - `charts/ingress-nginx/Chart.yaml` has `appVersion` matching `TAG` without the leading `v`.
 - `charts/ingress-nginx/Chart.yaml` has the intended chart `version`.
 - `charts/ingress-nginx/values.yaml` points at the PICRYL controller image tag.
@@ -22,7 +23,7 @@ Before publishing, ensure these committed files agree with the release tag:
 - `images/nginx/TAG` contains the NGINX base image tag that the workflow will publish.
 - `images/kube-webhook-certgen/TAG` contains the upstream webhook certgen tag; the workflow publishes it with the `-picryl.1` suffix.
 
-The release workflow rejects a release when the pushed `controller-v*-picryl.*` tag does not match committed `TAG`, when chart `appVersion` or chart values do not match the controller tag, or when static manifests contain stale controller image references.
+The release workflow rejects a release when the requested semver controller tag does not match committed `TAG`, when chart `appVersion` or chart values do not match the controller tag, or when static manifests contain stale controller image references.
 
 ## Checklist
 
@@ -39,12 +40,12 @@ PLATFORMS=linux/amd64 IMAGE=ghcr.io/picryl/ingress-nginx/nginx TAG=$(cat images/
 ```
 
 8. Push the release branch to `picryl/ingress-nginx`.
-9. Run the `Release` workflow with `controller_tag=v1.15.1-picryl.1`. Keep `build_nginx_base=true` for GitHub Actions releases unless GHCR package permissions have been configured so the workflow token can read the private image pinned in `NGINX_BASE`.
-10. After artifacts verify, create the controller release tag:
+9. Run the `Release` workflow with `controller_tag=v1.16.0-picryl`. Keep `build_nginx_base=true` for GitHub Actions releases unless GHCR package permissions have been configured so the workflow token can read the private image pinned in `NGINX_BASE`.
+10. After artifacts verify, create the semver controller release tag:
 
 ```bash
-git tag controller-v1.15.1-picryl.1
-git push origin controller-v1.15.1-picryl.1
+git tag v1.16.0-picryl
+git push origin v1.16.0-picryl
 ```
 
 11. Watch the `Release` workflow complete.
@@ -55,9 +56,9 @@ export GHCR_USER=your-github-user
 export GHCR_TOKEN=your-token-with-package-read-access
 echo "${GHCR_TOKEN}" | docker login ghcr.io --username "${GHCR_USER}" --password-stdin
 echo "${GHCR_TOKEN}" | helm registry login ghcr.io --username "${GHCR_USER}" --password-stdin
-docker buildx imagetools inspect ghcr.io/picryl/ingress-nginx/controller:v1.15.1-picryl.1
-docker buildx imagetools inspect ghcr.io/picryl/ingress-nginx/controller-chroot:v1.15.1-picryl.1
+docker buildx imagetools inspect ghcr.io/picryl/ingress-nginx/controller:v1.16.0-picryl
+docker buildx imagetools inspect ghcr.io/picryl/ingress-nginx/controller-chroot:v1.16.0-picryl
 docker buildx imagetools inspect ghcr.io/picryl/ingress-nginx/nginx:v2.3.0-picryl.1
 docker buildx imagetools inspect ghcr.io/picryl/ingress-nginx/kube-webhook-certgen:v1.6.9-picryl.1
-helm show chart oci://ghcr.io/picryl/ingress-nginx/charts/ingress-nginx --version 4.15.1-picryl.1
+helm show chart oci://ghcr.io/picryl/ingress-nginx/charts/ingress-nginx --version 4.16.0-picryl
 ```
